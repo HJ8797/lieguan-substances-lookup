@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A1E38">
+<title>列管物质速查 · 离线版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#081C33; --bg2:#0C2542; --card:#102E52; --card2:#143862;
+  --line:rgba(120,175,235,.16); --line2:rgba(120,175,235,.28);
+  --tx:#E8EEF7; --tx2:#9FB6D2; --tx3:#6C87A8;
+  --ac:#4DA3FF; --ac2:#7BC4FF; --warn:#FFC978; --ok:#5FD6A0; --red:#FF8A7A;
+  --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--tx);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  -webkit-text-size-adjust:100%; overscroll-behavior-y:none;
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+
+/* ===== 顶栏 ===== */
+header{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(160deg,#12305A,#0B2440);
+  border-bottom:1px solid var(--line);
+  padding:calc(var(--safeT) + 10px) 12px 10px;
+}
+.hrow{display:flex;align-items:center;gap:8px;margin:0 auto;max-width:720px}
+h1{font-size:16px;font-weight:600;letter-spacing:.4px;flex:1;min-width:0}
+h1 small{display:block;font-size:11px;color:var(--tx3);font-weight:400;letter-spacing:0;margin-top:2px}
+.badge{
+  flex:none;font-size:10px;padding:4px 8px;border-radius:999px;
+  background:rgba(95,214,160,.14);color:var(--ok);border:1px solid rgba(95,214,160,.3);
+  white-space:nowrap;
+}
+.iconbtn{
+  flex:none;width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.04);color:var(--tx2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.iconbtn:active{background:rgba(77,163,255,.18);color:var(--tx)}
+
+/* ===== 搜索 ===== */
+.sbox{position:relative;margin-top:10px}
+.sbox input{
+  width:100%;height:42px;padding:0 38px 0 38px;border-radius:11px;
+  background:#0A2038;border:1px solid var(--line2);color:var(--tx);
+  font-size:15px;outline:none;-webkit-appearance:none;
+}
+.sbox input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(77,163,255,.13)}
+.sbox input::placeholder{color:var(--tx3)}
+.sbox .mag{position:absolute;left:11px;top:11px;width:20px;height:20px;opacity:.55}
+.sbox .clr{
+  position:absolute;right:6px;top:7px;width:28px;height:28px;border-radius:8px;border:0;
+  background:transparent;color:var(--tx3);font-size:19px;line-height:1;cursor:pointer;display:none
+}
+.sbox.has .clr{display:block}
+
+/* ===== 筛选 chips ===== */
+.chips{
+  display:flex;flex-wrap:wrap;gap:7px;padding:9px 0 3px;
+}
+.chip{
+  flex:none;padding:6px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx2);cursor:pointer
+}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#04121F;font-weight:600}
+.chip b{font-weight:400;opacity:.7;margin-left:4px;font-size:11px}
+
+/* ===== 统计条 ===== */
+.stat{
+  display:flex;align-items:center;gap:10px;padding:9px 2px 7px;
+  font-size:12px;color:var(--tx3)
+}
+.stat b{color:var(--ac2);font-weight:600;font-size:13px}
+.stat .sp{margin-left:auto;display:flex;gap:6px}
+.mini{
+  padding:5px 10px;border-radius:8px;font-size:11.5px;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx2)
+}
+.mini.on{background:rgba(77,163,255,.2);border-color:var(--ac);color:var(--tx)}
+
+/* ===== 列表 ===== */
+#list{display:block;padding-bottom:8px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  padding:12px 13px;margin-bottom:9px;cursor:pointer;
+  display:block;width:100%;text-align:left;color:inherit;font:inherit
+}
+.card:active{background:var(--card2);transform:scale(.995)}
+.card .nm{font-size:15.5px;font-weight:600;line-height:1.45;word-break:break-word}
+.card .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+.tag{
+  font-size:10.5px;padding:2.5px 7px;border-radius:5px;line-height:1.5;
+  background:rgba(77,163,255,.13);color:var(--ac2);border:1px solid rgba(77,163,255,.2)
+}
+.tag.g{background:rgba(95,214,160,.12);color:var(--ok);border-color:rgba(95,214,160,.22)}
+.tag.w{background:rgba(255,201,120,.12);color:var(--warn);border-color:rgba(255,201,120,.22)}
+.tag.n{background:rgba(255,255,255,.05);color:var(--tx3);border-color:var(--line)}
+.card .meta{font-size:11.5px;color:var(--tx3);margin-top:7px;word-break:break-all}
+.card .meta em{font-style:normal;color:var(--tx2)}
+mark{background:rgba(255,201,120,.3);color:#FFE3B0;border-radius:3px;padding:0 1px}
+.empty{text-align:center;color:var(--tx3);padding:56px 20px;font-size:14px;line-height:2}
+.empty b{display:block;color:var(--tx2);font-size:15px;margin-bottom:6px}
+
+/* ===== 详情浮层 ===== */
+#mask{
+  position:fixed;inset:0;background:rgba(3,10,20,.72);z-index:90;
+  opacity:0;pointer-events:none;transition:opacity .2s
+}
+#mask.on{opacity:1;pointer-events:auto}
+#sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:100;
+  background:var(--bg2);border-radius:18px 18px 0 0;
+  max-height:92vh;display:flex;flex-direction:column;
+  transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.9,.35,1);
+  box-shadow:0 -8px 40px rgba(0,0,0,.5)
+}
+#sheet.on{transform:translateY(0)}
+.sh-head{
+  padding:12px 14px 10px;border-bottom:1px solid var(--line);
+  display:flex;align-items:flex-start;gap:10px;flex:none
+}
+.sh-head .t{flex:1;min-width:0}
+.sh-head h2{font-size:17px;font-weight:600;line-height:1.4;word-break:break-word}
+.sh-head .sub{font-size:11.5px;color:var(--tx3);margin-top:5px;word-break:break-all}
+.sh-body{
+  overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;
+  padding-bottom:calc(20px + var(--safeB))
+}
+.sec{margin-bottom:15px}
+.sec h3{
+  font-size:11.5px;color:var(--ac2);font-weight:600;letter-spacing:.6px;
+  margin-bottom:7px;display:flex;align-items:center;gap:6px
+}
+.sec h3::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--ac)}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:7px 10px;font-size:13.5px;line-height:1.7}
+.kv .k{color:var(--tx3);font-size:12.5px}
+.kv .v{word-break:break-word}
+.txt{
+  font-size:13.5px;line-height:1.85;color:var(--tx);
+  white-space:pre-wrap;word-break:break-word;
+  background:rgba(0,0,0,.16);border:1px solid var(--line);border-radius:9px;padding:10px 11px
+}
+.txt a{color:var(--ac2);word-break:break-all}
+.rel{
+  display:block;width:100%;text-align:left;font:inherit;color:inherit;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;margin-bottom:6px;cursor:pointer;font-size:13px
+}
+.rel:active{background:rgba(77,163,255,.16)}
+.rel .why{font-size:11.5px;color:var(--tx3);margin-top:3px}
+.sent{
+  font-size:13px;line-height:1.8;background:rgba(255,138,122,.07);
+  border:1px solid rgba(255,138,122,.22);border-radius:9px;padding:10px 11px
+}
+.grab{user-select:text;-webkit-user-select:text}
+
+/* ===== 通用说明浮层 ===== */
+#info{
+  position:fixed;inset:0;z-index:110;background:var(--bg);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:none;padding:calc(var(--safeT) + 12px) 12px calc(28px + var(--safeB))
+}
+#info.on{display:block}
+#info .ib{max-width:720px;margin:0 auto}
+#info h2{font-size:16px;font-weight:600;margin:6px 0 12px}
+#info .blk{margin-bottom:16px}
+#info .blk h3{font-size:12px;color:var(--ac2);margin-bottom:7px}
+#info .blk p{font-size:13.5px;line-height:1.85;color:var(--tx2);white-space:pre-wrap}
+#info .back{
+  display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ac2);
+  background:rgba(77,163,255,.12);border:1px solid rgba(77,163,255,.24);
+  border-radius:9px;padding:7px 12px;cursor:pointer
+}
+.hint{
+  font-size:12px;color:var(--tx3);line-height:1.8;background:rgba(255,201,120,.07);
+  border:1px solid rgba(255,201,120,.2);border-radius:9px;padding:10px 11px;margin-bottom:14px
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <h1>列管物质速查<small id="sub">加载中…</small></h1>
+    <span class="badge" id="offBadge">离线可用</span>
+    <div class="iconbtn" id="btnInfo" title="通用说明">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="sbox" id="sbox">
+    <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="#9FB6D2" stroke-width="2">
+      <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+    </svg>
+    <input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false"
+           placeholder="搜名称 / 别名 / CAS / 英文名" enterkeyhint="search">
+    <button class="clr" id="btnClr" aria-label="清空">×</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="chips" id="catChips"></div>
+  <div class="chips" id="chemChips"></div>
+  <div class="stat">
+    <span><b id="cnt">0</b> 条命中</span>
+    <span id="totTxt"></span>
+    <span class="sp">
+      <span class="mini" id="btnSort">按分类</span>
+    </span>
+  </div>
+  <div id="list"></div>
+</div>
+
+<div id="mask"></div>
+<div id="sheet">
+  <div class="sh-head">
+    <div class="t">
+      <h2 id="shTitle"></h2>
+      <div class="sub" id="shSub"></div>
+    </div>
+    <div class="iconbtn" id="btnClose">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="sh-body" id="shBody"></div>
+</div>
+
+<div id="info">
+  <div class="ib">
+    <span class="back" id="btnBack">‹ 返回速查</span>
+    <h2>通用说明与量刑要点</h2>
+    <div id="infoBody"></div>
+  </div>
+</div>
+
+<script>
+/* ==================================================================
+   检索逻辑：与 miniprogram/utils/search.js 严格一致
+   （改动请同步两处；tools/verify_mobile_offline.js 会自动比对两者结果）
+   ================================================================== */
+var DATA = __DATA_JSON__;
+var LEGAL = __LEGAL_JSON__;
+
+var SEP = /[\s\-,;.()（）\[\]【】_/\\|+*]/g;
+
+/** 输入是否有意义：去分隔符后还剩东西即可（单字/单数字/单字母均不拦截） */
+function isMeaningful(key){
+  var core = key.replace(SEP, '');
+  return core.length >= 1;
+}
+
+/** 英文侧门槛：至少 1 个字母（单字母也参与匹配） */
+function enMeaningful(key){
+  var m = key.match(/[a-z]/gi);
+  return m && m.length >= 1;
+}
+
+/** 编辑距离（Levenshtein），用于容错匹配 */
+function editDistance(a, b){
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  var prev = new Array(b.length + 1);
+  for (var j = 0; j <= b.length; j++) prev[j] = j;
+  for (var i = 1; i <= a.length; i++){
+    var cur = [i];
+    for (var j = 1; j <= b.length; j++){
+      var cost = a[i-1] === b[j-1] ? 0 : 1;
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** 模糊容错：短词容忍 1 个字符错，长词容忍 2 个 */
+function typoHit(keyword, target){
+  if (!target || target.length < 3) return false;
+  if (!keyword || keyword.length < 2) return false;
+  var tolerance = target.length <= 5 ? 1 : 2;
+  return editDistance(keyword, target) <= tolerance;
+}
+
+/** 预拼检索串（与 search.js 的 loadIndex 一致） */
+function buildList(raw){
+  var list = [];
+  for (var idx = 0; idx < raw.length; idx++){
+    var it = raw[idx];
+    var cn = (it.n || '').toLowerCase().trim();
+    var en = (it.e || '').toLowerCase().trim();
+    var alias = (it.a || '').toLowerCase().trim();
+    list.push({
+      id: idx,
+      n: it.n, e: it.e, s: it.s, a: it.a, r: it.r, d: it.d, b: it.b, h: it.h,
+      k: it.k, q: it.q, c: it.c, t: it.t, x: it.x, lq: it.lq, rl: it.rl,
+      _cn: cn,
+      _cnCompact: cn.replace(SEP, ''),
+      _en: en.replace(/[^a-z0-9]/g, ''),
+      _cas: (it.s || '').trim(),
+      _alias: alias,
+      _aliasCompact: alias.replace(SEP, ''),
+      _cat: (it.c || '').toLowerCase().trim(),
+      _chem: (it.k || '').toLowerCase().trim(),
+      _hs: (it.h || '').trim()
+    });
+  }
+  return list;
+}
+
+/**
+ * 核心检索（签名与 search.js 一致：list, rawKey, cat, chem）
+ */
+function search(list, rawKey, cat, chem){
+  var key = (rawKey || '').trim();
+  if (!isMeaningful(key)){
+    var pool0 = list;
+    if (cat) pool0 = pool0.filter(function(it){ return it.c === cat; });
+    if (chem) pool0 = pool0.filter(function(it){ return it.k === chem || (it.q || '').indexOf(chem) > -1; });
+    return pool0.map(function(it){ return assign(it, 0, ''); });
+  }
+  var kw = key.toLowerCase();
+  var kwCas = kw.replace(/[^0-9]/g, '');
+  var kwCompact = kw.replace(SEP, '');
+  var kwEn = kw.replace(/[^a-z0-9]/g, '');
+  var casLike = kwCas.length >= 3 && kwCas.length <= 11;
+  var enLike = enMeaningful(key);
+  var hasCJK = /[\u4e00-\u9fa5]/.test(key);
+  var cnLike = hasCJK || !/[a-z]/i.test(key);
+
+  var pool = list;
+  if (cat) pool = pool.filter(function(it){ return it.c === cat; });
+  if (chem) pool = pool.filter(function(it){ return it.k === chem || (it.q || '').indexOf(chem) > -1; });
+
+  var results = [];
+  for (var i = 0; i < pool.length; i++){
+    var it = pool[i];
+    var score = 0, hitField = '';
+
+    // 1. CAS 号
+    if (casLike && kwCas){
+      var itCas = it._cas.replace(/[^0-9]/g, '');
+      if (itCas && itCas === kwCas){ score = 100; hitField = 'cas'; }
+      else if (itCas && itCas.indexOf(kwCas) === 0){ score = 90; hitField = 'cas'; }
+      else if (itCas && itCas.indexOf(kwCas) > -1){ score = 80; hitField = 'cas'; }
+    }
+    // 2. 英文名
+    if (score < 100 && enLike && kwEn){
+      var itEn = it._en;
+      if (itEn && itEn === kwEn){ score = Math.max(score, 95); hitField = hitField || 'en'; }
+      else if (itEn && itEn.indexOf(kwEn) === 0){ score = Math.max(score, 85); hitField = hitField || 'en'; }
+      else if (itEn && itEn.indexOf(kwEn) > -1){ score = Math.max(score, 72); hitField = hitField || 'en'; }
+      else if (typoHit(kwEn, itEn)){ score = Math.max(score, 60); hitField = hitField || 'en'; }
+    }
+    // 3. 中文名
+    if (cnLike){
+      if (it._cn === kw){ score = Math.max(score, 98); hitField = hitField || 'cn'; }
+      else if (it._cn.indexOf(kw) === 0){ score = Math.max(score, 88); hitField = hitField || 'cn'; }
+      else if (it._cn.indexOf(kw) > -1){ score = Math.max(score, 75); hitField = hitField || 'cn'; }
+      else if (kwCompact && it._cnCompact.indexOf(kwCompact) > -1){ score = Math.max(score, 70); hitField = hitField || 'cn'; }
+      else if (typoHit(kw, it._cn)){ score = Math.max(score, 60); hitField = hitField || 'cn'; }
+    }
+    // 4. 俗称 / 黑话
+    if (score < 60 && kw && it._alias && (enLike || cnLike)){
+      if (it._alias === kw){ score = Math.max(score, 92); hitField = 'alias'; }
+      else if (it._alias.indexOf(kw) > -1){ score = Math.max(score, 70); hitField = 'alias'; }
+      else if (kwCompact && it._aliasCompact.indexOf(kwCompact) > -1){ score = Math.max(score, 70); hitField = 'alias'; }
+    }
+    // 5. 折算标准
+    if (score < 60 && kw && cnLike && it.r && String(it.r).toLowerCase().indexOf(kw) > -1){
+      score = Math.max(score, 45); hitField = 'ratio';
+    }
+    // 6. 分类名 / 化学类别
+    if (score === 0 && kw && cnLike && it._cat.indexOf(kw) > -1){ score = 30; hitField = 'cat'; }
+    if (score === 0 && kw && cnLike && it._chem.indexOf(kw) > -1){ score = 35; hitField = 'chem'; }
+    // 7. 海关编码
+    if (score < 60 && casLike && kwCas && it._hs){
+      var itHs = it._hs.replace(/[^0-9]/g, '');
+      if (itHs === kwCas){ score = Math.max(score, 96); hitField = 'hs'; }
+      else if (itHs.indexOf(kwCas) === 0){ score = Math.max(score, 82); hitField = 'hs'; }
+      else if (itHs.indexOf(kwCas) > -1){ score = Math.max(score, 68); hitField = 'hs'; }
+    }
+    if (score > 0) results.push(assign(it, score, hitField));
+  }
+  results.sort(function(a,b){ return b.score - a.score || a.n.localeCompare(b.n, 'zh'); });
+  return results;
+}
+
+function assign(it, score, hitField){
+  var o = {};
+  for (var k in it) if (Object.prototype.hasOwnProperty.call(it, k)) o[k] = it[k];
+  o.score = score; o.hitField = hitField;
+  return o;
+}
+
+/* ==================================================================
+   页面逻辑
+   ================================================================== */
+var LIST = buildList(DATA.items);
+var state = { q: '', cat: '', chem: '', sort: 'cat' };
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);
+  });
+}
+function escText(s){
+  return String(s == null ? '' : s).replace(/[&<>]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]);
+  });
+}
+/** 把正文里的 http 链接变成可点，但其余内容转义 */
+function linkify(t){
+  return escText(t).replace(/(https?:\/\/[^\s<>"'）)】]+)/g, function(u){
+    return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+  });
+}
+function hl(text, key){
+  if (!text) return '';
+  if (!key) return esc(text);
+  var t = String(text), k = key.trim();
+  if (!k) return esc(t);
+  var i = t.toLowerCase().indexOf(k.toLowerCase());
+  if (i < 0) return esc(t);
+  return esc(t.slice(0,i)) + '<mark>' + esc(t.slice(i, i+k.length)) + '</mark>' + esc(t.slice(i+k.length));
+}
+function $(id){ return document.getElementById(id); }
+
+/* ---- 顶栏信息 ---- */
+(function(){
+  $('sub').textContent = '共 ' + DATA.t + ' 条 · 数据 v' + DATA.v + ' (' + DATA.u + ')';
+  $('totTxt').textContent = '全部 ' + DATA.t + ' 条';
+  $('offBadge').textContent = '断网可读';
+  document.title = '列管物质速查 · 离线版 v' + DATA.v;
+})();
+
+/* ---- 分类 / 化学类别 chips ---- */
+(function(){
+  var h = '<span class="chip on" data-cat="">全部<b>' + DATA.t + '</b></span>';
+  DATA.c.forEach(function(c){
+    h += '<span class="chip" data-cat="' + esc(c) + '">' + esc(c) + '<b>' + (DATA.n[c] || 0) + '</b></span>';
+  });
+  $('catChips').innerHTML = h;
+  $('catChips').onclick = function(e){
+    var t = e.target.closest ? e.target.closest('.chip') : null;
+    if (!t) return;
+    state.cat = t.getAttribute('data-cat') || '';
+    syncChips(); render();
+  };
+  var h2 = '<span class="chip on" data-chem="">全部化学类别</span>';
+  (DATA.cc || []).forEach(function(c){
+    h2 += '<span class="chip" data-chem="' + esc(c.k) + '">' + esc(c.k) + '<b>' + c.n + '</b></span>';
+  });
+  $('chemChips').innerHTML = h2;
+  $('chemChips').onclick = function(e){
+    var t = e.target.closest ? e.target.closest('.chip') : null;
+    if (!t) return;
+    state.chem = t.getAttribute('data-chem') || '';
+    syncChips(); render();
+  };
+})();
+function syncChips(){
+  Array.prototype.forEach.call($('catChips').children, function(el){
+    el.className = 'chip' + ((el.getAttribute('data-cat') || '') === state.cat ? ' on' : '');
+  });
+  Array.prototype.forEach.call($('chemChips').children, function(el){
+    el.className = 'chip' + ((el.getAttribute('data-chem') || '') === state.chem ? ' on' : '');
+  });
+}
+
+/* ---- 搜索框 ---- */
+$('q').addEventListener('input', function(){
+  state.q = this.value;
+  $('sbox').className = 'sbox' + (this.value ? ' has' : '');
+  render();
+});
+$('btnClr').addEventListener('click', function(){
+  $('q').value = ''; state.q = '';
+  $('sbox').className = 'sbox';
+  render(); $('q').focus();
+});
+$('btnSort').addEventListener('click', function(){
+  state.sort = state.sort === 'cat' ? 'name' : 'cat';
+  this.textContent = state.sort === 'cat' ? '按分类' : '按名称';
+  this.className = 'mini' + (state.sort === 'name' ? ' on' : '');
+  render();
+});
+
+/* ---- 渲染列表 ---- */
+function render(){
+  var r = search(LIST, state.q, state.cat, state.chem);
+  if (state.sort === 'name'){
+    r.sort(function(a,b){ return a.n.localeCompare(b.n, 'zh'); });
+  }
+  $('cnt').textContent = r.length;
+  if (!r.length){
+    $('list').innerHTML = '<div class="empty"><b>没有匹配的物质</b>试试更短的关键词，或用别名（如「利他林」「杜冷丁」）<br>也可直接输入 CAS 号（6 位以上数字可短前缀）</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < r.length; i++){
+    var it = r[i];
+    h += '<button class="card" data-id="' + it.id + '">';
+    h += '<div class="nm">' + hl(it.n, state.q) + '</div>';
+    h += '<div class="row">';
+    h += '<span class="tag n">' + esc(it.c) + '</span>';
+    if (it.k) h += '<span class="tag">' + esc(it.k) + '</span>';
+    if (it.s) h += '<span class="tag g">CAS ' + hl(it.s, state.q) + '</span>';
+    if (it.a) h += '<span class="tag w">别名 ' + hl(it.a, state.q) + '</span>';
+    h += '</div>';
+    if (it.e) h += '<div class="meta"><em>EN</em> ' + hl(it.e, state.q) + '</div>';
+    h += '</button>';
+  }
+  $('list').innerHTML = h;
+}
+$('list').addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('.card') : null;
+  if (!c) return;
+  openDetail(parseInt(c.getAttribute('data-id'), 10));
+});
+
+/* ---- 详情浮层 ---- */
+function openDetail(id){
+  var it = LIST[id];
+  if (!it) return;
+  $('shTitle').textContent = it.n;
+  var sub = [];
+  if (it.e) sub.push(it.e);
+  if (it.s) sub.push('CAS ' + it.s);
+  $('shSub').innerHTML = sub.map(function(s){ return hl(s, state.q); }).join(' · ');
+  var b = '';
+  b += '<div class="sec"><h3>基本信息</h3><div class="kv">';
+  b += '<div class="k">管制分类</div><div class="v">' + esc(it.c) + '</div>';
+  if (it.k) b += '<div class="k">化学类别</div><div class="v">' + esc(it.k) + '</div>';
+  if (it.a) b += '<div class="k">俗称/别名</div><div class="v">' + hl(it.a, state.q) + '</div>';
+  if (it.s) b += '<div class="k">CAS 号</div><div class="v">' + esc(it.s) + '</div>';
+  if (it.d) b += '<div class="k">列管日期</div><div class="v">' + esc(it.d) + '</div>';
+  if (it.r) b += '<div class="k">折算标准</div><div class="v">' + esc(it.r) + '</div>';
+  if (it.h) b += '<div class="k">海关编码</div><div class="v">' + esc(it.h) + '</div>';
+  b += '</div></div>';
+  if (it.b){
+    b += '<div class="sec"><h3>法律依据</h3><div class="txt grab">' + linkify(it.b) + '</div></div>';
+  }
+  if (it.t){
+    b += '<div class="sec"><h3>详细说明</h3><div class="txt grab">' + linkify(it.t) + '</div></div>';
+  }
+  if (it.x){
+    b += '<div class="sec"><h3>补充信息</h3><div class="txt grab">' + linkify(it.x) + '</div></div>';
+  }
+  if (it.lq){
+    var s = it.lq;
+    var parts = [];
+    if (s.inherited) parts.push('（本条沿用上位目录标准）');
+    if (s.lv1) parts.push('【第一档】' + s.lv1);
+    if (s.lv2) parts.push('【第二档】' + s.lv2);
+    if (s.lv3) parts.push('【第三档】' + s.lv3);
+    if (s.charge) parts.push('【可能罪名】' + s.charge);
+    if (s.note) parts.push(s.note);
+    if (s.src) parts.push('【依据来源】' + s.src);
+    if (parts.length){
+      b += '<div class="sec"><h3>量刑参考</h3><div class="sent grab">' + linkify(parts.join('\n')) + '</div></div>';
+    }
+  }
+  if (it.rl && it.rl.length){
+    b += '<div class="sec"><h3>关联物质</h3>';
+    it.rl.forEach(function(r){
+      var t = LIST[r.id];
+      b += '<button class="rel" data-goto="' + r.id + '">' + esc(t ? t.n : ('#' + r.id)) +
+           (r.reason ? '<div class="why">' + esc(r.reason) + '</div>' : '') + '</button>';
+    });
+    b += '</div>';
+  }
+  $('shBody').innerHTML = b;
+  $('shBody').scrollTop = 0;
+  $('mask').className = 'on';
+  $('sheet').className = 'on';
+}
+$('shBody').addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('.rel') : null;
+  if (!t) return;
+  var id = parseInt(t.getAttribute('data-goto'), 10);
+  openDetail(id);
+});
+function closeDetail(){
+  $('mask').className = '';
+  $('sheet').className = '';
+}
+$('btnClose').addEventListener('click', closeDetail);
+$('mask').addEventListener('click', closeDetail);
+
+/* ---- 通用说明 ---- */
+(function(){
+  var h = '<div class="hint">本页为<b>单文件离线版</b>：全部 ' + DATA.t + ' 条数据与说明文字已内嵌，' +
+          '不发起任何网络请求，<b>断网状态下可正常查阅</b>。可保存到手机本地，或"添加到主屏幕"当 App 用。' +
+          '版本 v' + DATA.v + '（' + DATA.u + '）。</div>';
+  var L = LEGAL || {};
+  function blk(title, val){
+    if (!val) return '';
+    var s = typeof val === 'string' ? val : JSON.stringify(val, null, 1);
+    if (!s || s === '{}' || s === '[]') return '';
+    return '<div class="blk"><h3>' + esc(title) + '</h3><p>' + linkify(s) + '</p></div>';
+  }
+  h += blk('量刑标准框架', L.framework);
+  h += blk('依托咪酯类要点', L.etomidate);
+  h += blk('合成大麻素类要点', L.syntheticCannabinoid);
+  h += blk('易制毒化学品提示', L.precursorNotes);
+  h += blk('孤儿规则（附则等）', L.orphanRules);
+  h += '<div class="blk"><h3>说明</h3><p>1. 本页内容依据公开的《精神药品品种目录》《麻醉药品和精神药品管理条例》' +
+       '及国家药监局、公安部、商务部公告整理，仅供学习与工作参考，不作为定案依据。\n' +
+       '2. 涉及具体案件的定性、量刑与法律适用，请以现行有效的法规原文及有权机关认定为准。\n' +
+       '3. 数据版本 v' + esc(DATA.v) + '，如需更新请重新获取新版单文件。</p></div>';
+  $('infoBody').innerHTML = h;
+})();
+$('btnInfo').addEventListener('click', function(){ $('info').className = 'on'; });
+$('btnBack').addEventListener('click', function(){ $('info').className = ''; });
+
+/* ---- 启动 ---- */
+render();
+</script>
+</body>
+</html>
